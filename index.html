@@ -3,64 +3,80 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SunuTalk - Discussion au Sénégal</title>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SunuTalk - Discussion Sénégal</title>
   <style>
     * { box-sizing: border-box; }
     body {
       margin: 0;
       font-family: Arial, sans-serif;
-      background: #f1f5f9;
-      color: #172033;
+      background: #f1f5f2;
+      color: #18352a;
     }
     header {
-      background: #087f5b;
+      background: #087443;
       color: white;
-      padding: 20px;
       text-align: center;
+      padding: 22px 12px;
     }
-    main { max-width: 650px; margin: 20px auto; padding: 15px; }
+    header h1 { margin: 0 0 7px; }
+    main {
+      max-width: 700px;
+      margin: 20px auto;
+      padding: 15px;
+    }
     .panel {
       background: white;
       border-radius: 12px;
       padding: 16px;
       margin-bottom: 15px;
-      box-shadow: 0 2px 8px #00000010;
+      box-shadow: 0 2px 9px #00000010;
     }
     input, select, button {
       width: 100%;
       padding: 13px;
-      margin: 7px 0;
+      margin-top: 9px;
       border-radius: 8px;
-      border: 1px solid #ccd3dd;
+      border: 1px solid #ccd8d0;
       font-size: 16px;
     }
     button {
-      background: #087f5b;
+      background: #087443;
       color: white;
-      border: none;
+      border: 0;
+      font-weight: bold;
       cursor: pointer;
     }
     button:disabled { opacity: .5; }
     #messages {
-      height: 300px;
+      height: 320px;
       overflow-y: auto;
-      border: 1px solid #e2e8f0;
+      background: #f7faf8;
+      border-radius: 9px;
       padding: 10px;
-      border-radius: 8px;
     }
     .message {
-      padding: 9px;
-      margin: 7px 0;
-      background: #e9f7f0;
-      border-radius: 8px;
+      background: white;
+      border: 1px solid #e1eae4;
+      padding: 10px;
+      border-radius: 9px;
+      margin-bottom: 9px;
       overflow-wrap: anywhere;
     }
-    #status { font-size: 14px; color: #475569; }
+    .message strong { color: #087443; }
+    .date { color: #718078; font-size: 12px; }
+    #status { font-size: 14px; color: #52645a; }
+    .send-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .send-row input { flex: 1; min-width: 0; }
+    .send-row button { width: 105px; }
   </style>
 </head>
 <body>
+
 <header>
   <h1>🇸🇳 SunuTalk</h1>
   <p>Discute librement avec le Sénégal</p>
@@ -68,131 +84,127 @@
 
 <main>
   <section class="panel">
-    <h2>Bienvenue sur SunuTalk</h2>
-    <p>Choisis un pseudonyme pour commencer.</p>
-    <input id="nickname" maxlength="25" placeholder="Ton pseudonyme">
-    <button id="connect">Se connecter anonymement</button>
+    <h3>Bienvenue sur SunuTalk</h3>
+    <input id="nickname" maxlength="25"
+      placeholder="Choisis ton pseudonyme">
+    <button id="loginBtn">Se connecter anonymement</button>
     <p id="status">En attente de connexion...</p>
   </section>
 
   <section class="panel">
     <h3>Salons publics</h3>
-    <select id="room">
+    <select id="roomSelect" disabled>
       <option value="">Chargement des salons...</option>
     </select>
   </section>
 
   <section class="panel">
     <h3>Discussion publique</h3>
-    <div id="messages"></div>
-    <input id="message" maxlength="1000" placeholder="Écris ton message...">
-    <button id="send" disabled>Envoyer</button>
+    <div id="messages">
+      <p>Connecte-toi pour voir les messages.</p>
+    </div>
+    <div class="send-row">
+      <input id="messageInput" maxlength="1000"
+        placeholder="Écris ton message..." disabled>
+      <button id="sendBtn" disabled>Envoyer</button>
+    </div>
   </section>
 </main>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-  // REMPLACE CES DEUX VALEURS PAR TES INFORMATIONS SUPABASE
-  const SUPABASE_URL = "https://ituiclzedhdzzukhxkqy.supabase.co/rest/v1/";
-  const SUPABASE_KEY = "sb_publishable_D4ehucJ9p1rT3zYN15tkiw_muhc4WxD<!DOCTYPE html>
-<html lang="fr">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SunuTalk</title>
-<style>
-body {background:#17152b;color:white;font-family:Arial;text-align:center;padding:30px 15px}
-h1 {color:#a78bfa}
-button {display:block;width:100%;padding:17px;margin:20px auto;border:0;border-radius:12px;background:#8055dc;color:white;font-size:17px}
-</style>
-</head>
-<body>
-<h1>🌍 SunuTalk</h1>
-<p>Parle librement. Reste anonyme.</p>
-<h2>Bienvenue sur SunuTalk !</h2>
-<p>Discute avec des personnes partout au Sénégal.</p>
-<button>Discussion privée</button>
-<button>Salons publics</button>
-</body>
-</html><!DOCTYPE html>
-<html lang="fr">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SunuTalk</title>
-<style>
-body {background:#17152b;color:white;font-family:Arial;text-align:center;padding:30px 15px}
-h1 {color:#a78bfa}
-button {display:block;width:100%;padding:17px;margin:20px auto;border:0;border-radius:12px;background:#8055dc;color:white;font-size:17px}
-</style>
-</head>
-<body>
-<h1>🌍 SunuTalk</h1>
-<p>Parle librement. Reste anonyme.</p>
-<h2>Bienvenue sur SunuTalk !</h2>
-<p>Discute avec des personnes partout au Sénégal.</p>
-<button>Discussion privée</button>
-<button>Salons publics</button>
-</body>
-</htm";
+  const SUPABASE_URL =
+    "https://ituiclzedhdzzukhxkqy.supabase.co";
 
-  const client = window.supabase.createClient(
+  const SUPABASE_KEY =
+    "sb_publishable_D4ehucJ9p1rT3zYN15tkiw_muhc4WxD";
+
+  const supabaseClient = window.supabase.createClient(
     SUPABASE_URL,
     SUPABASE_KEY
   );
 
-  let user = null;
-  let nickname = "";
-  let channel = null;
+  const nicknameInput = document.getElementById("nickname");
+  const loginBtn = document.getElementById("loginBtn");
+  const statusText = document.getElementById("status");
+  const roomSelect = document.getElementById("roomSelect");
+  const messagesBox = document.getElementById("messages");
+  const messageInput = document.getElementById("messageInput");
+  const sendBtn = document.getElementById("sendBtn");
 
-  const status = document.getElementById("status");
-  const roomSelect = document.getElementById("room");
-  const messages = document.getElementById("messages");
-  const sendButton = document.getElementById("send");
+  let currentUser = null;
+  let currentNickname = "";
+  let currentRoom = null;
+  let realtimeChannel = null;
+
+  function showStatus(message) {
+    statusText.textContent = message;
+  }
+
+  function showError(error) {
+    console.error(error);
+    showStatus("Erreur : " + (error.message || "connexion impossible"));
+  }
 
   async function connect() {
-    nickname = document.getElementById("nickname").value.trim();
+    const nickname = nicknameInput.value.trim();
 
     if (!nickname) {
-      status.textContent = "Choisis d'abord un pseudonyme.";
+      showStatus("Entre d'abord un pseudonyme.");
       return;
     }
 
-    if (SUPABASE_URL.includes("https://ituiclzedhdzzukhxkqy.supabase.co/rest/v1/") ||
-        SUPABASE_KEY.includes("sb_publishable_D4ehucJ9p1rT3zYN15tkiw_muhc4WxD")) {
-      status.textContent = "Ajoute d'abord les informations Supabase.";
-      return;
-    }
+    loginBtn.disabled = true;
+    showStatus("Connexion en cours...");
 
-    status.textContent = "Connexion en cours...";
+    try {
+      let { data: sessionData, error: sessionError } =
+        await supabaseClient.auth.getSession();
 
-    let result = await client.auth.getSession();
+      if (sessionError) throw sessionError;
 
-    if (result.data.session) {
-      user = result.data.session.user;
-    } else {
-      result = await client.auth.signInAnonymously();
+      let user = sessionData.session?.user;
 
-      if (result.error) {
-        status.textContent = "Erreur : " + result.error.message;
-        return;
+      if (!user) {
+        const { data, error } =
+          await supabaseClient.auth.signInAnonymously({
+            options: {
+              data: { nickname: nickname }
+            }
+          });
+
+        if (error) throw error;
+        user = data.user;
       }
 
-      user = result.data.user;
-    }
+      currentUser = user;
+      currentNickname =
+        user.user_metadata?.nickname || nickname;
 
-    status.textContent = "Connecté sous le pseudonyme : " + nickname;
-    sendButton.disabled = false;
-    await loadRooms();
+      showStatus("Connecté sous le nom : " + currentNickname);
+      nicknameInput.disabled = true;
+      loginBtn.textContent = "Connecté";
+
+      await loadRooms();
+
+    } catch (error) {
+      showError(error);
+      loginBtn.disabled = false;
+    }
   }
 
   async function loadRooms() {
-    const { data, error } = await client
-      .from("rooms")
-      .select("id,name")
-      .order("name");
+    showStatus("Chargement des salons...");
 
-    if (error) {
-      status.textContent = "Erreur salons : " + error.message;
+    const { data, error } = await supabaseClient
+      .from("rooms")
+      .select("id, name")
+      .order("id");
+
+    if (error) throw error;
+
+    if (!data || data.length === 0) {
+      showStatus("Aucun salon trouvé dans la base.");
       return;
     }
 
@@ -205,88 +217,152 @@ button {display:block;width:100%;padding:17px;margin:20px auto;border:0;border-r
       roomSelect.appendChild(option);
     });
 
-    if (data.length) await loadMessages();
+    roomSelect.disabled = false;
+    currentRoom = data[0].id;
+    roomSelect.value = currentRoom;
+
+    await loadMessages();
+    listenMessages();
+
+    messageInput.disabled = false;
+    sendBtn.disabled = false;
+    showStatus("Connecté à SunuTalk.");
   }
 
   async function loadMessages() {
-    if (!roomSelect.value) return;
+    messagesBox.innerHTML = "<p>Chargement des messages...</p>";
 
-    if (channel) {
-      await client.removeChannel(channel);
-      channel = null;
-    }
-
-    messages.replaceChildren();
-
-    const { data, error } = await client
+    const { data, error } = await supabaseClient
       .from("public_messages")
-      .select("id,content,sender_id,created_at")
-      .eq("room_id", roomSelect.value)
+      .select("id, room_id, sender_id, nickname, content, created_at")
+      .eq("room_id", currentRoom)
       .order("created_at", { ascending: true })
       .limit(100);
 
-    if (error) {
-      status.textContent = "Erreur messages : " + error.message;
+    if (error) throw error;
+
+    messagesBox.innerHTML = "";
+
+    if (!data || data.length === 0) {
+      messagesBox.innerHTML = "<p>Aucun message pour le moment.</p>";
       return;
     }
 
     data.forEach(addMessage);
+    messagesBox.scrollTop = messagesBox.scrollHeight;
+  }
 
-    channel = client
-      .channel("room-" + roomSelect.value)
-      .on("postgres_changes", {
-        event: "INSERT",
-        schema: "public",
-        table: "public_messages",
-        filter: "room_id=eq." + roomSelect.value
-      }, event => addMessage(event.new))
+  function addMessage(message) {
+    if (document.getElementById("msg-" + message.id)) return;
+
+    const div = document.createElement("div");
+    div.className = "message";
+    div.id = "msg-" + message.id;
+
+    const name = document.createElement("strong");
+    name.textContent = message.nickname || "Membre";
+
+    const content = document.createElement("p");
+    content.textContent = message.content;
+
+    const date = document.createElement("div");
+    date.className = "date";
+    date.textContent = new Date(message.created_at)
+      .toLocaleString("fr-FR");
+
+    div.append(name, content, date);
+    messagesBox.appendChild(div);
+    messagesBox.scrollTop = messagesBox.scrollHeight;
+  }
+
+  function listenMessages() {
+    if (realtimeChannel) {
+      supabaseClient.removeChannel(realtimeChannel);
+    }
+
+    realtimeChannel = supabaseClient
+      .channel("messages-room-" + currentRoom)
+      .on(
+        "postgres_changes",
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "public_messages",
+          filter: "room_id=eq." + currentRoom
+        },
+        payload => addMessage(payload.new)
+      )
       .subscribe();
   }
 
-  function addMessage(item) {
-    const div = document.createElement("div");
-    div.className = "message";
-
-    const author = document.createElement("strong");
-    author.textContent =
-      item.sender_id === user?.id ? nickname : "Membre";
-
-    const content = document.createElement("div");
-    content.textContent = item.content;
-
-    div.append(author, content);
-    messages.appendChild(div);
-    messages.scrollTop = messages.scrollHeight;
-  }
-
   async function sendMessage() {
-    const content = document.getElementById("message").value.trim();
+    const content = messageInput.value.trim();
 
-    if (!user || !roomSelect.value || !content) return;
+    if (!content || !currentUser || !currentRoom) return;
 
-    sendButton.disabled = true;
+    sendBtn.disabled = true;
 
-    const { error } = await client
+    const { error } = await supabaseClient
       .from("public_messages")
       .insert({
-        room_id: roomSelect.value,
-        sender_id: user.id,
+        room_id: currentRoom,
+        sender_id: currentUser.id,
+        nickname: currentNickname,
         content: content
       });
 
-    sendButton.disabled = false;
+    sendBtn.disabled = false;
 
     if (error) {
-      status.textContent = "Erreur d'envoi : " + error.message;
+      showError(error);
       return;
     }
 
-    document.getElementById("message").value = "";
+    messageInput.value = "";
   }
 
-  document.getElementById("connect").addEventListener("click", connect);
-  sendButton.addEventListener("click", sendMessage);
-  roomSelect.addEventListener("change", loadMessages);
+  roomSelect.addEventListener("change", async () => {
+    currentRoom = Number(roomSelect.value);
+    try {
+      await loadMessages();
+      listenMessages();
+    } catch (error) {
+      showError(error);
+    }
+  });
+
+  loginBtn.addEventListener("click", connect);
+  sendBtn.addEventListener("click", sendMessage);
+
+  messageInput.addEventListener("keydown", event => {
+    if (event.key === "Enter") sendMessage();
+  });
+
+  (async function restoreSession() {
+    try {
+      const { data, error } =
+        await supabaseClient.auth.getSession();
+
+      if (error) throw error;
+
+      if (data.session?.user) {
+        currentUser = data.session.user;
+        currentNickname =
+          currentUser.user_metadata?.nickname || "Membre";
+
+        nicknameInput.value = currentNickname;
+        nicknameInput.disabled = true;
+        loginBtn.disabled = true;
+        loginBtn.textContent = "Connecté";
+
+        showStatus("Session retrouvée.");
+        await loadRooms();
+      }
+    } catch (error) {
+      showError(error);
+    }
+  })();
 </script>
+
 </body>
 </html>
