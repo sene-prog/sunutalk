@@ -1,29 +1,292 @@
+
 <!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SunuTalk - Discussion au Sénégal</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f1f5f9;
+      color: #172033;
+    }
+    header {
+      background: #087f5b;
+      color: white;
+      padding: 20px;
+      text-align: center;
+    }
+    main { max-width: 650px; margin: 20px auto; padding: 15px; }
+    .panel {
+      background: white;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 15px;
+      box-shadow: 0 2px 8px #00000010;
+    }
+    input, select, button {
+      width: 100%;
+      padding: 13px;
+      margin: 7px 0;
+      border-radius: 8px;
+      border: 1px solid #ccd3dd;
+      font-size: 16px;
+    }
+    button {
+      background: #087f5b;
+      color: white;
+      border: none;
+      cursor: pointer;
+    }
+    button:disabled { opacity: .5; }
+    #messages {
+      height: 300px;
+      overflow-y: auto;
+      border: 1px solid #e2e8f0;
+      padding: 10px;
+      border-radius: 8px;
+    }
+    .message {
+      padding: 9px;
+      margin: 7px 0;
+      background: #e9f7f0;
+      border-radius: 8px;
+      overflow-wrap: anywhere;
+    }
+    #status { font-size: 14px; color: #475569; }
+  </style>
+</head>
+<body>
+<header>
+  <h1>🇸🇳 SunuTalk</h1>
+  <p>Discute librement avec le Sénégal</p>
+</header>
+
+<main>
+  <section class="panel">
+    <h2>Bienvenue sur SunuTalk</h2>
+    <p>Choisis un pseudonyme pour commencer.</p>
+    <input id="nickname" maxlength="25" placeholder="Ton pseudonyme">
+    <button id="connect">Se connecter anonymement</button>
+    <p id="status">En attente de connexion...</p>
+  </section>
+
+  <section class="panel">
+    <h3>Salons publics</h3>
+    <select id="room">
+      <option value="">Chargement des salons...</option>
+    </select>
+  </section>
+
+  <section class="panel">
+    <h3>Discussion publique</h3>
+    <div id="messages"></div>
+    <input id="message" maxlength="1000" placeholder="Écris ton message...">
+    <button id="send" disabled>Envoyer</button>
+  </section>
+</main>
+
+<script>
+  // REMPLACE CES DEUX VALEURS PAR TES INFORMATIONS SUPABASE
+  const SUPABASE_URL = https://ituiclzedhdzzukhxkqy.supabase.co/rest/v1/";
+  const SUPABASE_KEY = "sb_publishable_D4ehucJ9p1rT3zYN15tkiw_muhc4WxD<!DOCTYPE html>
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SunuTalk - Discussion anonyme</title>
+<title>SunuTalk</title>
 <style>
-*{box-sizing:border-box}
-body{margin:0;background:#17152b;color:white;font-family:Arial,sans-serif;text-align:center;padding:30px 20px}
-header{padding:25px}
-h1{color:#a78bfa;font-size:38px}
-main{margin:55px auto;max-width:420px}
-p{color:#d1d5db;line-height:1.6}
-button{display:block;width:100%;padding:18px;margin:18px auto;border:0;border-radius:12px;background:#8055dc;color:white;font-size:17px;font-weight:bold}
+body {background:#17152b;color:white;font-family:Arial;text-align:center;padding:30px 15px}
+h1 {color:#a78bfa}
+button {display:block;width:100%;padding:17px;margin:20px auto;border:0;border-radius:12px;background:#8055dc;color:white;font-size:17px}
 </style>
 </head>
 <body>
-<header>
 <h1>🌍 SunuTalk</h1>
 <p>Parle librement. Reste anonyme.</p>
-</header>
-<main>
 <h2>Bienvenue sur SunuTalk !</h2>
-<p>Rencontre et discute avec des personnes partout au Sénégal.</p>
+<p>Discute avec des personnes partout au Sénégal.</p>
 <button>Discussion privée</button>
 <button>Salons publics</button>
-</main>
+</body>
+</html><!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SunuTalk</title>
+<style>
+body {background:#17152b;color:white;font-family:Arial;text-align:center;padding:30px 15px}
+h1 {color:#a78bfa}
+button {display:block;width:100%;padding:17px;margin:20px auto;border:0;border-radius:12px;background:#8055dc;color:white;font-size:17px}
+</style>
+</head>
+<body>
+<h1>🌍 SunuTalk</h1>
+<p>Parle librement. Reste anonyme.</p>
+<h2>Bienvenue sur SunuTalk !</h2>
+<p>Discute avec des personnes partout au Sénégal.</p>
+<button>Discussion privée</button>
+<button>Salons publics</button>
+</body>
+</htm";
+
+  const client = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_KEY
+  );
+
+  let user = null;
+  let nickname = "";
+  let channel = null;
+
+  const status = document.getElementById("status");
+  const roomSelect = document.getElementById("room");
+  const messages = document.getElementById("messages");
+  const sendButton = document.getElementById("send");
+
+  async function connect() {
+    nickname = document.getElementById("nickname").value.trim();
+
+    if (!nickname) {
+      status.textContent = "Choisis d'abord un pseudonyme.";
+      return;
+    }
+
+    if (SUPABASE_URL.includes("https://ituiclzedhdzzukhxkqy.supabase.co/rest/v1/") ||
+        SUPABASE_KEY.includes("sb_publishable_D4ehucJ9p1rT3zYN15tkiw_muhc4WxD")) {
+      status.textContent = "Ajoute d'abord les informations Supabase.";
+      return;
+    }
+
+    status.textContent = "Connexion en cours...";
+
+    let result = await client.auth.getSession();
+
+    if (result.data.session) {
+      user = result.data.session.user;
+    } else {
+      result = await client.auth.signInAnonymously();
+
+      if (result.error) {
+        status.textContent = "Erreur : " + result.error.message;
+        return;
+      }
+
+      user = result.data.user;
+    }
+
+    status.textContent = "Connecté sous le pseudonyme : " + nickname;
+    sendButton.disabled = false;
+    await loadRooms();
+  }
+
+  async function loadRooms() {
+    const { data, error } = await client
+      .from("rooms")
+      .select("id,name")
+      .order("name");
+
+    if (error) {
+      status.textContent = "Erreur salons : " + error.message;
+      return;
+    }
+
+    roomSelect.innerHTML = "";
+
+    data.forEach(room => {
+      const option = document.createElement("option");
+      option.value = room.id;
+      option.textContent = room.name;
+      roomSelect.appendChild(option);
+    });
+
+    if (data.length) await loadMessages();
+  }
+
+  async function loadMessages() {
+    if (!roomSelect.value) return;
+
+    if (channel) {
+      await client.removeChannel(channel);
+      channel = null;
+    }
+
+    messages.replaceChildren();
+
+    const { data, error } = await client
+      .from("public_messages")
+      .select("id,content,sender_id,created_at")
+      .eq("room_id", roomSelect.value)
+      .order("created_at", { ascending: true })
+      .limit(100);
+
+    if (error) {
+      status.textContent = "Erreur messages : " + error.message;
+      return;
+    }
+
+    data.forEach(addMessage);
+
+    channel = client
+      .channel("room-" + roomSelect.value)
+      .on("postgres_changes", {
+        event: "INSERT",
+        schema: "public",
+        table: "public_messages",
+        filter: "room_id=eq." + roomSelect.value
+      }, event => addMessage(event.new))
+      .subscribe();
+  }
+
+  function addMessage(item) {
+    const div = document.createElement("div");
+    div.className = "message";
+
+    const author = document.createElement("strong");
+    author.textContent =
+      item.sender_id === user?.id ? nickname : "Membre";
+
+    const content = document.createElement("div");
+    content.textContent = item.content;
+
+    div.append(author, content);
+    messages.appendChild(div);
+    messages.scrollTop = messages.scrollHeight;
+  }
+
+  async function sendMessage() {
+    const content = document.getElementById("message").value.trim();
+
+    if (!user || !roomSelect.value || !content) return;
+
+    sendButton.disabled = true;
+
+    const { error } = await client
+      .from("public_messages")
+      .insert({
+        room_id: roomSelect.value,
+        sender_id: user.id,
+        content: content
+      });
+
+    sendButton.disabled = false;
+
+    if (error) {
+      status.textContent = "Erreur d'envoi : " + error.message;
+      return;
+    }
+
+    document.getElementById("message").value = "";
+  }
+
+  document.getElementById("connect").addEventListener("click", connect);
+  sendButton.addEventListener("click", sendMessage);
+  roomSelect.addEventListener("change", loadMessages);
+</script>
 </body>
 </html>
