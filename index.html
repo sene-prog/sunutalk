@@ -366,3 +366,645 @@
 
 </body>
 </html>
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SunuTalk - Discussion Sénégal</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f1f5f2;color:#18352a}
+header{background:#087443;color:white;text-align:center;padding:22px 12px}
+header h1{margin:0 0 7px}
+main{max-width:700px;margin:20px auto;padding:15px}
+.panel{background:white;border-radius:12px;padding:16px;margin-bottom:15px;box-shadow:0 2px 9px #00000010}
+input,select,button{width:100%;padding:13px;margin-top:9px;border-radius:8px;border:1px solid #ccd8d0;font-size:16px}
+button{background:#087443;color:white;border:0;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.5}
+#messages,#privateMessages{height:280px;overflow-y:auto;background:#f7faf8;border-radius:9px;padding:10px}
+.message{background:white;border:1px solid #e1eae4;padding:10px;border-radius:9px;margin-bottom:9px;overflow-wrap:anywhere}
+.message strong{color:#087443}
+.date{color:#718078;font-size:12px}
+#status,#privateStatus{font-size:14px;color:#52645a}
+.send-row{display:flex;gap:8px;align-items:center}
+.send-row input{flex:1;min-width:0}
+.send-row button{width:105px}
+#skipBtn{background:#d58b16}
+#leaveBtn{background:#a83232}
+</style>
+</head>
+<body>
+
+<header>
+<h1>🇸🇳 SunuTalk</h1>
+<p>Discute librement avec le Sénégal</p>
+</header>
+
+<main>
+
+<section class="panel">
+<h3>Bienvenue sur SunuTalk</h3>
+<input id="nickname" maxlength="25" placeholder="Choisis ton pseudonyme">
+<button id="loginBtn">Se connecter anonymement</button>
+<p id="status">En attente de connexion...</p>
+</section>
+
+<section class="panel">
+<h3>Discussion privée aléatoire</h3>
+<p id="privateStatus">Connecte-toi pour rechercher automatiquement une personne.</p>
+<div id="privateMessages">
+<p>Ta conversation privée apparaîtra ici.</p>
+</div>
+<div class="send-row">
+<input id="privateInput" maxlength="1000" placeholder="Écris ton message..." disabled>
+<button id="privateSendBtn" disabled>Envoyer</button>
+</div>
+<button id="skipBtn" disabled>Passer à une autre personne</button>
+<button id="leaveBtn" disabled>Ne pas discuter</button>
+</section>
+
+<section class="panel">
+<h3>Salons publics</h3>
+<select id="roomSelect" disabled>
+<option value="">Chargement des salons...</option>
+</select>
+</section>
+
+<section class="panel">
+<h3>Discussion publique</h3>
+<div id="messages">
+<p>Connecte-toi pour voir les messages.</p>
+</div>
+<div class="send-row">
+<input id="messageInput" maxlength="1000" placeholder="Écris ton message..." disabled>
+<button id="sendBtn" disabled>Envoyer</button>
+</div>
+</section>
+
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL="https://ituiclzedhdzzukhxkqy.supabase.co";
+const SUPABASE_KEY="sb_publishable_D4ehucJ9p1rT3zYN15tkiw_muhc4WxD";
+
+const supabaseClient=window.supabase.createClient(
+SUPABASE_URL,
+SUPABASE_KEY
+);
+
+const nicknameInput=document.getElementById("nickname");
+const loginBtn=document.getElementById("loginBtn");
+const statusText=document.getElementById("status");
+const roomSelect=document.getElementById("roomSelect");
+const messagesBox=document.getElementById("messages");
+const messageInput=document.getElementById("messageInput");
+const sendBtn=document.getElementById("sendBtn");
+
+const privateStatus=document.getElementById("privateStatus");
+const privateMessages=document.getElementById("privateMessages");
+const privateInput=document.getElementById("privateInput");
+const privateSendBtn=document.getElementById("privateSendBtn");
+const skipBtn=document.getElementById("skipBtn");
+const leaveBtn=document.getElementById("leaveBtn");
+
+let currentUser=null;
+let currentNickname="";
+let currentRoom=null;
+let realtimeChannel=null;
+let privateConversationId=null;
+let privatePartnerId=null;
+let matchTimer=null;
+let privateMessageTimer=null;
+let matching=false;
+let leaving=false;
+let lastPrivateMessageId=0;
+
+function showStatus(message){
+statusText.textContent=message;
+}
+
+function showError(error){
+console.error(error);
+showStatus("Erreur : "+(error.message||"connexion impossible"));
+}
+
+function showPrivateStatus(message){
+privateStatus.textContent=message;
+}
+
+function stopPrivateTimers(){
+if(matchTimer)clearInterval(matchTimer);
+if(privateMessageTimer)clearInterval(privateMessageTimer);
+matchTimer=null;
+privateMessageTimer=null;
+}
+
+function resetPrivateMessages(message){
+privateMessages.innerHTML="";
+const p=document.createElement("p");
+p.textContent=message;
+privateMessages.appendChild(p);
+}
+
+async function connect(){
+const nickname=nicknameInput.value.trim();
+
+if(!nickname){
+showStatus("Entre d'abord un pseudonyme.");
+return;
+}
+
+loginBtn.disabled=true;
+showStatus("Connexion en cours...");
+
+try{
+const {data:sessionData,error:sessionError}=
+await supabaseClient.auth.getSession();
+
+if(sessionError)throw sessionError;
+
+let user=sessionData.session?.user;
+
+if(!user){
+const {data,error}=await supabaseClient.auth.signInAnonymously({
+options:{data:{nickname}}
+});
+
+if(error)throw error;
+user=data.user;
+}
+
+currentUser=user;
+currentNickname=user.user_metadata?.nickname||nickname;
+
+showStatus("Connecté sous le nom : "+currentNickname);
+nicknameInput.value=currentNickname;
+nicknameInput.disabled=true;
+loginBtn.textContent="Connecté";
+
+await loadRooms();
+await startMatching();
+
+}catch(error){
+showError(error);
+loginBtn.disabled=false;
+}
+}
+
+async function loadRooms(){
+const {data,error}=await supabaseClient
+.from("rooms")
+.select("id,name")
+.order("id");
+
+if(error)throw error;
+
+if(!data||data.length===0){
+showStatus("Aucun salon trouvé dans la base.");
+return;
+}
+
+roomSelect.innerHTML="";
+
+data.forEach(room=>{
+const option=document.createElement("option");
+option.value=room.id;
+option.textContent=room.name;
+roomSelect.appendChild(option);
+});
+
+roomSelect.disabled=false;
+currentRoom=data[0].id;
+roomSelect.value=currentRoom;
+
+await loadMessages();
+listenMessages();
+
+messageInput.disabled=false;
+sendBtn.disabled=false;
+
+showStatus("Connecté à SunuTalk.");
+}
+
+async function loadMessages(){
+messagesBox.innerHTML="<p>Chargement des messages...</p>";
+
+const {data,error}=await supabaseClient
+.from("public_messages")
+.select("id,room_id,sender_id,nickname,content,created_at")
+.eq("room_id",currentRoom)
+.order("created_at",{ascending:true})
+.limit(100);
+
+if(error)throw error;
+
+messagesBox.innerHTML="";
+
+if(!data||data.length===0){
+messagesBox.innerHTML="<p>Aucun message pour le moment.</p>";
+return;
+}
+
+data.forEach(addMessage);
+messagesBox.scrollTop=messagesBox.scrollHeight;
+}
+
+function addMessage(message){
+if(document.getElementById("msg-"+message.id))return;
+
+const div=document.createElement("div");
+div.className="message";
+div.id="msg-"+message.id;
+
+const name=document.createElement("strong");
+name.textContent=message.nickname||"Membre";
+
+const content=document.createElement("p");
+content.textContent=message.content;
+
+const date=document.createElement("div");
+date.className="date";
+date.textContent=new Date(message.created_at).toLocaleString("fr-FR");
+
+div.append(name,content,date);
+messagesBox.appendChild(div);
+messagesBox.scrollTop=messagesBox.scrollHeight;
+}
+
+function listenMessages(){
+if(realtimeChannel){
+supabaseClient.removeChannel(realtimeChannel);
+}
+
+realtimeChannel=supabaseClient
+.channel("messages-room-"+currentRoom)
+.on(
+"postgres_changes",
+{
+event:"INSERT",
+schema:"public",
+table:"public_messages",
+filter:"room_id=eq."+currentRoom
+},
+payload=>addMessage(payload.new)
+)
+.subscribe();
+}
+
+async function sendMessage(){
+const content=messageInput.value.trim();
+
+if(!content||!currentUser||!currentRoom)return;
+
+sendBtn.disabled=true;
+
+try{
+const {error}=await supabaseClient
+.from("public_messages")
+.insert({
+room_id:currentRoom,
+sender_id:currentUser.id,
+nickname:currentNickname,
+content
+});
+
+if(error)throw error;
+
+messageInput.value="";
+}catch(error){
+showError(error);
+}finally{
+sendBtn.disabled=false;
+}
+}
+
+async function getActiveConversation(){
+const {data,error}=await supabaseClient
+.from("conversations")
+.select("id,user1,user2,status,created_at")
+.or(`user1.eq.${currentUser.id},user2.eq.${currentUser.id}`)
+.eq("status","active")
+.order("created_at",{ascending:false})
+.limit(1);
+
+if(error)throw error;
+
+return data&&data.length?data[0]:null;
+}
+
+async function startMatching(){
+if(!currentUser||matching||leaving)return;
+
+matching=true;
+privateConversationId=null;
+privatePartnerId=null;
+
+privateInput.disabled=true;
+privateSendBtn.disabled=true;
+skipBtn.disabled=false;
+leaveBtn.disabled=false;
+
+resetPrivateMessages("En attente d'une personne...");
+showPrivateStatus("Recherche automatique d'une personne disponible...");
+
+stopPrivateTimers();
+
+try{
+await checkForPartner();
+
+if(!privateConversationId){
+matchTimer=setInterval(async()=>{
+try{
+await checkForPartner();
+}catch(error){
+console.error(error);
+showPrivateStatus("Problème de recherche : "+error.message);
+}
+},3000);
+}
+
+}catch(error){
+matching=false;
+showPrivateStatus("Impossible de lancer la recherche : "+error.message);
+}
+}
+
+async function checkForPartner(){
+if(!currentUser||leaving||privateConversationId)return;
+
+const existing=await getActiveConversation();
+
+if(existing){
+await openPrivateConversation(existing);
+return;
+}
+
+const {error}=await supabaseClient.rpc("find_chat_partner");
+
+if(error)throw error;
+
+const found=await getActiveConversation();
+
+if(found){
+await openPrivateConversation(found);
+}else{
+showPrivateStatus("Recherche en cours... Nous te mettrons en contact dès qu'une personne arrive.");
+}
+}
+
+async function openPrivateConversation(conversation){
+if(privateConversationId===conversation.id)return;
+
+privateConversationId=conversation.id;
+
+privatePartnerId=
+conversation.user1===currentUser.id
+?conversation.user2
+:conversation.user1;
+
+matching=false;
+
+if(matchTimer)clearInterval(matchTimer);
+matchTimer=null;
+
+privateInput.disabled=false;
+privateSendBtn.disabled=false;
+skipBtn.disabled=false;
+leaveBtn.disabled=false;
+
+lastPrivateMessageId=0;
+
+resetPrivateMessages("Conversation privée démarrée. Dis bonjour !");
+
+showPrivateStatus("Tu es en discussion privée avec une personne. Seuls les deux participants peuvent lire ces messages.");
+
+await loadPrivateMessages();
+
+if(privateMessageTimer)clearInterval(privateMessageTimer);
+
+privateMessageTimer=setInterval(async()=>{
+try{
+const active=await getActiveConversation();
+
+if(!active||active.id!==privateConversationId){
+stopPrivateTimers();
+
+privateConversationId=null;
+privatePartnerId=null;
+
+privateInput.disabled=true;
+privateSendBtn.disabled=true;
+
+resetPrivateMessages("La conversation est terminée.");
+
+showPrivateStatus("L'autre personne a quitté la discussion. Recherche d'une nouvelle personne...");
+
+matching=false;
+startMatching();
+return;
+}
+
+await loadPrivateMessages();
+
+}catch(error){
+console.error(error);
+}
+},2500);
+}
+
+async function loadPrivateMessages(){
+if(!privateConversationId)return;
+
+const {data,error}=await supabaseClient
+.from("private_messages")
+.select("id,sender_id,content,created_at")
+.eq("conversation_id",privateConversationId)
+.order("id",{ascending:true})
+.limit(100);
+
+if(error)throw error;
+if(!data)return;
+
+if(lastPrivateMessageId===0){
+privateMessages.innerHTML="";
+}
+
+data.forEach(message=>{
+if(message.id<=lastPrivateMessageId)return;
+
+const div=document.createElement("div");
+div.className="message";
+
+const name=document.createElement("strong");
+name.textContent=
+message.sender_id===currentUser.id
+?"Moi"
+:"Mon interlocuteur";
+
+const content=document.createElement("p");
+content.textContent=message.content;
+
+const date=document.createElement("div");
+date.className="date";
+date.textContent=new Date(message.created_at).toLocaleString("fr-FR");
+
+div.append(name,content,date);
+privateMessages.appendChild(div);
+
+lastPrivateMessageId=message.id;
+});
+
+privateMessages.scrollTop=privateMessages.scrollHeight;
+}
+
+async function sendPrivateMessage(){
+const content=privateInput.value.trim();
+
+if(!content||!currentUser||!privateConversationId)return;
+
+privateSendBtn.disabled=true;
+
+try{
+const {error}=await supabaseClient
+.from("private_messages")
+.insert({
+conversation_id:privateConversationId,
+sender_id:currentUser.id,
+content
+});
+
+if(error)throw error;
+
+privateInput.value="";
+await loadPrivateMessages();
+
+}catch(error){
+showPrivateStatus("Erreur d'envoi : "+error.message);
+}finally{
+privateSendBtn.disabled=false;
+}
+}
+
+async function skipPartner(){
+if(!currentUser||leaving)return;
+
+skipBtn.disabled=true;
+
+stopPrivateTimers();
+
+privateConversationId=null;
+privatePartnerId=null;
+
+privateInput.disabled=true;
+privateSendBtn.disabled=true;
+
+resetPrivateMessages("Recherche d'une autre personne...");
+showPrivateStatus("Tu passes à une autre personne...");
+
+try{
+const {error}=await supabaseClient.rpc("skip_chat");
+
+if(error)throw error;
+
+matching=false;
+skipBtn.disabled=false;
+
+await startMatching();
+
+}catch(error){
+skipBtn.disabled=false;
+showPrivateStatus("Erreur : "+error.message);
+}
+}
+
+async function leavePrivateChat(){
+if(!currentUser)return;
+
+leaving=true;
+
+stopPrivateTimers();
+
+privateConversationId=null;
+privatePartnerId=null;
+
+privateInput.disabled=true;
+privateSendBtn.disabled=true;
+skipBtn.disabled=true;
+leaveBtn.disabled=true;
+
+try{
+const {error}=await supabaseClient.rpc("leave_chat");
+
+if(error)throw error;
+
+resetPrivateMessages("Tu as quitté la discussion privée.");
+
+showPrivateStatus("Tu ne participes plus à la recherche ni à une discussion privée.");
+
+}catch(error){
+showPrivateStatus("Erreur : "+error.message);
+}
+
+matching=false;
+leaving=false;
+}
+
+roomSelect.addEventListener("change",async()=>{
+currentRoom=Number(roomSelect.value);
+
+try{
+await loadMessages();
+listenMessages();
+}catch(error){
+showError(error);
+}
+});
+
+loginBtn.addEventListener("click",connect);
+sendBtn.addEventListener("click",sendMessage);
+
+messageInput.addEventListener("keydown",event=>{
+if(event.key==="Enter")sendMessage();
+});
+
+privateSendBtn.addEventListener("click",sendPrivateMessage);
+
+privateInput.addEventListener("keydown",event=>{
+if(event.key==="Enter")sendPrivateMessage();
+});
+
+skipBtn.addEventListener("click",skipPartner);
+leaveBtn.addEventListener("click",leavePrivateChat);
+
+(async function restoreSession(){
+try{
+const {data,error}=await supabaseClient.auth.getSession();
+
+if(error)throw error;
+
+if(data.session?.user){
+currentUser=data.session.user;
+currentNickname=currentUser.user_metadata?.nickname||"Membre";
+
+nicknameInput.value=currentNickname;
+nicknameInput.disabled=true;
+
+loginBtn.disabled=true;
+loginBtn.textContent="Connecté";
+
+showStatus("Session retrouvée.");
+
+await loadRooms();
+await startMatching();
+}
+
+}catch(error){
+showError(error);
+}
+})();
+</script>
+</body>
+</html>
