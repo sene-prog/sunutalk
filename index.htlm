@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SunuTalk - Discussion anonyme</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#17152b;color:white;font-family:Arial,sans-serif;text-align:center;padding:30px 20px}
+header{padding:25px}
+h1{color:#a78bfa;font-size:38px}
+main{margin:55px auto;max-width:420px}
+p{color:#d1d5db;line-height:1.6}
+button{display:block;width:100%;padding:18px;margin:18px auto;border:0;border-radius:12px;background:#8055dc;color:white;font-size:17px;font-weight:bold}
+</style>
+</head>
+<body>
+<header>
+<h1>🌍 SunuTalk</h1>
+<p>Parle librement. Reste anonyme.</p>
+</header>
+<main>
+<h2>Bienvenue sur SunuTalk !</h2>
+<p>Rencontre et discute avec des personnes partout au Sénégal.</p>
+<button>Discussion privée</button>
+<button>Salons publics</button>
+</main>
+</body>
+</html>
